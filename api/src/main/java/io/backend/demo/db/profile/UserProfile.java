@@ -25,7 +25,6 @@ import java.util.UUID;
 public class UserProfile {
     @Id
     @Column(name = "id", nullable = false)
-    @GeneratedValue(strategy = GenerationType.AUTO)
     private UUID id;
 
     @Column(name = "full_name")
@@ -71,7 +70,6 @@ public class UserProfile {
     @Convert(converter = UserEducationConverter.class)
     @Column(name="user_education", columnDefinition = "TEXT")
     private Map<UserEducationType, String> userEducation;
-
 
     @Enumerated(EnumType.STRING)
     @Column(name = "preferred_lang")

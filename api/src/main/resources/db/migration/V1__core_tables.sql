@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS user_auth_providers (
 -- TABLE: user_profile (User Profile Information)
 -- ==============================
 CREATE TABLE IF NOT EXISTS user_profile (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id UUID PRIMARY KEY,
     full_name VARCHAR(255),
     profile_url VARCHAR(255),
     gender gender_type,

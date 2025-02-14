@@ -23,6 +23,7 @@ public class UserProfileService {
     @Autowired
     private UserProfileRepository userProfileRepository;
     @Autowired
+    @Lazy
     private UserAuthService userAuthService;
 
     public UserDTO getUserProfileDetails(UUID userId, Boolean isOtherUser) {

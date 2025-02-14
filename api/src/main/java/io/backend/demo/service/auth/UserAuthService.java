@@ -29,6 +29,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -44,9 +45,6 @@ public class UserAuthService {
     private PasswordEncoder passwordEncoder;
     @Autowired
     @Lazy
-    private UserProfileRepository userProfileRepository;
-    @Autowired
-    @Lazy
     private UserProfileService userProfileService;
     @Autowired
     @Lazy
@@ -54,12 +52,13 @@ public class UserAuthService {
 
     @Autowired
     private EmailService emailService;
-
     public List<UserAuth> fetchUsersByIds(List<UUID> ids) {
         return userAuthRepository.findAllById(ids);
     }
 
     public void authenticate(String email, String password) {
+        System.out.println("AuthService.authenticate() called for " + email);
+
         authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(email, password));
     }
 
@@ -117,15 +116,16 @@ public class UserAuthService {
     }
 
     @Transactional
-    public UserDTO createUserProfileData(UserAuthDTO userInfo, UserAuth userAuth) {
+    public UserDTO createUserProfileData(UserAuthDTO userInfo) {
+        UserAuth userAuth = new UserAuth();
         userAuth.setEmail(userInfo.getEmail().toLowerCase());
-        userAuth.setLastUsedAuthProvider(AuthProvider.Manual);
+        userAuth.setProvider(userInfo.getAuthProvider());
         if (userInfo.getAuthProvider() != null) {
             userAuth.setLastUsedAuthProvider(AuthProvider.valueOf(userInfo.getAuthProvider().name()));
         }
 
         if (userInfo.getAuthProvider() == AuthProvider.Manual) {
-            userAuth.setProvider(AuthProvider.Manual);
+            userAuth.setProviders(Collections.singletonList(AuthProvider.Manual));
             userAuth.setPassword(passwordEncoder.encode(userInfo.getPassword()));
             userAuth.setPhoneVerified(false);
         } else if (userInfo.getAuthProvider() == AuthProvider.Google) {
