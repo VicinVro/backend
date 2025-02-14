@@ -20,7 +20,7 @@ public class UserAuth {
 
     @Id
     @Column(name = "id", nullable = false)
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.AUTO)
     private UUID id;
 
     @Column(name = "email", nullable = false, unique = true)
@@ -62,6 +62,9 @@ public class UserAuth {
     @Column(name = "provider", nullable = false)
     private List<AuthProvider> providers = new ArrayList<>();
 
+    @Column(name = "google_user_id")
+    private String googleUserId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "create_profile_auth_provider", nullable = false)
     private AuthProvider provider;
@@ -69,8 +72,10 @@ public class UserAuth {
     @Column(name = "google_auth_login")
     private Boolean googleAuthLogin;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "last_auth_provider", nullable = false)
     private AuthProvider lastUsedAuthProvider;
+
 
     @Column(name = "google_access_token_oauth")
     private String googleOauthAccessToken;

@@ -1,6 +1,8 @@
 package io.backend.demo.db.profile;
 
+import io.backend.demo.helpers.UserEducationConverter;
 import io.backend.demo.utils.enums.Gender;
+import io.backend.demo.utils.enums.Nationality;
 import io.backend.demo.utils.enums.profile.*;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -23,7 +25,7 @@ import java.util.UUID;
 public class UserProfile {
     @Id
     @Column(name = "id", nullable = false)
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.AUTO)
     private UUID id;
 
     @Column(name = "full_name")
@@ -66,8 +68,10 @@ public class UserProfile {
     @Column(name = "user_gen")
     private UserGen userGen;
 
-    @Column(name="user_education")
+    @Convert(converter = UserEducationConverter.class)
+    @Column(name="user_education", columnDefinition = "TEXT")
     private Map<UserEducationType, String> userEducation;
+
 
     @Enumerated(EnumType.STRING)
     @Column(name = "preferred_lang")
@@ -75,6 +79,10 @@ public class UserProfile {
 
     @Column(name = "is_user_adult")
     private boolean isUserAdult;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "nationality")
+    private Nationality nationality;
 
     @Column(name = "phone_number")
     private String phoneNumber;

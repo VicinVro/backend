@@ -21,8 +21,10 @@ public class RequestValidationBeforeFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-        String header = ((HttpServletRequest) request).getHeader(AUTHORIZATION);
-        if (header != null) {
+        HttpServletRequest req = (HttpServletRequest) request;
+        HttpServletResponse res = (HttpServletResponse) response;
+        String header = req.getHeader(AUTHORIZATION);
+        if ( header!= null) {
             header = header.trim();
             if (StringUtils.startsWithIgnoreCase(header, AUTHENTICATION_SCHEME_BEARER)) {
                 byte[] base64Token = header.substring(7).getBytes(StandardCharsets.UTF_8);

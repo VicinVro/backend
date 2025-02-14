@@ -15,4 +15,8 @@ public interface UserAuthRepository extends JpaRepository<UserAuth, UUID> {
     Optional<UserAuth> findByEmail(String email);
     @Query("SELECT u FROM UserAuth u WHERE u.email IN :emails")
     List<UserAuth> findByEmailIn(@Param("emails") List<String> emails);
+    Optional<UserAuth> findByEmailAndResetPasswordOtp(String email, String resetPasswordOtp);
+
+    Optional<UserAuth> findByResetPasswordOtp(String resetPasswordOtp);
+
 }

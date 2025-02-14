@@ -1,6 +1,6 @@
 package io.backend.demo.utils.enums;
 
-import lombok.AllArgsConstructor;
+
 import lombok.Getter;
 
 @Getter
@@ -19,7 +19,9 @@ public enum ApplicationErrorCode {
     REQUIRED_PARAMETER_MISSING_ERROR("0011" , "Required parameter missing"),
     INVALID_JWT_TOKEN("0012" , "Invalid or expired session"),
     USER_ALREADY_PRESENT("0013" , "User Already Present in system"),
-    USERNAME_ALREADY_PRESENT("0014" , "Username Already Present in system");
+    USERNAME_ALREADY_PRESENT("0014" , "Username Already Present in system"),
+    EMAIL_ALREADY_PRESENT("0025", "Email Already Present in system");
+
     ApplicationErrorCode(String code,String message) {
         this.code = code;
         this.message = message;
