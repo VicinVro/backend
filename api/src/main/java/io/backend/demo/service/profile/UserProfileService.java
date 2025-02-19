@@ -14,6 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.lang.reflect.Field;
+import java.time.LocalDate;
+import java.time.Period;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -74,13 +76,24 @@ public class UserProfileService {
             });
             userAuthService.updateEmail(userID, userInfo.getEmail().toLowerCase());
         }
+        if(userInfo.getDateOfBirth()!=null){
+            LocalDate today = LocalDate.now();
+            LocalDate birthDate = userInfo.getDateOfBirth();
+            int age = Period.between(birthDate, today).getYears();
+            boolean isAdult = age >= 18;
+            userProfile.setDateOfBirth(birthDate);
+            userProfile.setUserAdult(isAdult);
+        }
 
         // 🔹 Dynamically Update Provided Fields Using Reflection
         updateUserProfileFields(userProfile, userInfo);
 
         // 🔹 Save Updated Profile
+        System.out.println("Before saving, userGen: " + userProfile.getUserGen());
         userProfileRepository.save(userProfile);
         userProfileRepository.flush();
+        System.out.println("After saving, userGen: " + userProfile.getUserGen());
+
 
         return convertUserToDTO(userProfile, false);
     }
@@ -92,16 +105,18 @@ public class UserProfileService {
         for (Field field : userInfo.getClass().getDeclaredFields()) {
             field.setAccessible(true);
             try {
+                System.out.println("Received userGen: " + userInfo.getUserGen());
                 Object value = field.get(userInfo);
-                if (value != null && !field.getName().equals("userId")) { // Avoid modifying userId
+                if (value != null && !field.getName().equals("userId")) {
                     Field profileField = UserProfile.class.getDeclaredField(field.getName());
                     profileField.setAccessible(true);
                     profileField.set(userProfile, value);
                 }
             } catch (NoSuchFieldException | IllegalAccessException ignored) {
-                // Skip any field that doesn't exist in UserProfile
+                System.out.println("Skipping field: " + field.getName());
             }
         }
+
     }
 
     public void updatePhoneNumber(UUID userId, String phone) {
@@ -152,6 +167,7 @@ public class UserProfileService {
                     .userProfession(userProfile.getUserProfession())
                     .userSkills(userProfile.getUserSkills())
                     .userHobbies(userProfile.getUserHobbies())
+                    .userGen(userProfile.getUserGen())
                     .userInterests(userProfile.getUserInterests())
                     .userAvailability(userProfile.getUserAvailability())
                     .preferredLanguage(userProfile.getPreferredLanguage())

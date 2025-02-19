@@ -4,10 +4,7 @@ import io.backend.demo.db.auth.UserAuth;
 import io.backend.demo.db.profile.UserProfile;
 import io.backend.demo.model.api_response.ApiResponseDTO;
 import io.backend.demo.model.api_response.GenericResponseData;
-import io.backend.demo.model.dto.auth.OtpValidationRequest;
-import io.backend.demo.model.dto.auth.PasswordResetRequestDTO;
-import io.backend.demo.model.dto.auth.UserAuthDTO;
-import io.backend.demo.model.dto.auth.VerifyOtpRequestDTO;
+import io.backend.demo.model.dto.auth.*;
 import io.backend.demo.model.dto.users.UserDTO;
 import io.backend.demo.model.error.CustomException;
 import io.backend.demo.repository.profile.UserProfileRepository;
@@ -51,96 +48,61 @@ public class AuthController {
 
     @PostMapping("/login")
     public ApiResponseDTO<UserDTO> login(@Valid @RequestBody UserAuthDTO userInfo) {
-        // Log the incoming request
-        log.info("Login endpoint called with email={} and provider={}", userInfo.getEmail(), userInfo.getAuthProvider());
-
         try {
             UserAuth userAuth;
             if (userInfo.getAuthProvider() == AuthProvider.Manual) {
-                // Log that we are processing manual login
-                log.debug("Processing manual login for email={}", userInfo.getEmail());
 
-                // Attempt to find the user
                 userAuth = userAuthService.findByEmail(userInfo.getEmail().toLowerCase())
-                        .orElseThrow(() -> {
-                            log.warn("User not found for email={}", userInfo.getEmail());
-                            return new CustomException("Account does not exist, please create one",
-                                    ApplicationErrorCode.USER_NOT_FOUND);
-                        });
+                        .orElseThrow(() -> new CustomException("Account does not exist, please create one",
+                                ApplicationErrorCode.USER_NOT_FOUND));
 
                 if (userAuth.getPassword() == null) {
-                    log.warn("User has no password stored, but is trying manual login. Email={}", userAuth.getEmail());
                     throw new CustomException("You have social signup enabled. Please try using that provider",
                             ApplicationErrorCode.GENERIC_ERROR);
                 }
-
-                // Authenticate user
-                log.debug("Authenticating user: {}", userAuth.getEmail());
                 userAuthService.authenticate(userInfo.getEmail(), userInfo.getPassword());
-
-                // Update last used auth provider
                 userAuth.setLastUsedAuthProvider(AuthProvider.Manual);
-                log.debug("Setting lastUsedAuthProvider to MANUAL for user: {}", userAuth.getEmail());
 
-                // Save user changes
-                log.debug("Saving user after authentication: {}", userAuth.getEmail());
                 userAuthService.saveUser(userAuth);
-
-                // Generate and return login response
-                log.info("Login successful for user={}", userAuth.getEmail());
                 return generateLoginResponse(userAuth);
 
             }
             else if (userInfo.getAuthProvider() == AuthProvider.Google) {
-                log.debug("Processing Google login for ID token={}", userInfo.getIdToken());
 
                 if (userInfo.getIdToken() == null) {
-                    log.warn("ID token is null for Google login");
                     throw new CustomException("Google ID token is missing", ApplicationErrorCode.GENERIC_ERROR);
                 }
 
-                // Verify Google token
                 GoogleIdToken googleIdToken;
                 try {
                     googleIdToken = googleTokenVerifierService.verifyToken(userInfo.getIdToken());
                 } catch (Exception e) {
-                    log.error("Failed to verify Google ID token", e);
                     throw new CustomException("Failed to verify Google ID token", ApplicationErrorCode.GENERIC_ERROR);
                 }
 
-                // Extract and check email
                 String email = googleIdToken.getPayload().getEmail();
-                log.debug("Google token verified. Email={}", email);
 
                 userAuth = userAuthService.findByEmail(email.toLowerCase())
                         .orElseThrow(() -> new CustomException("Account does not exist. Please sign up.",
                                 ApplicationErrorCode.USER_NOT_FOUND));
 
-                // Link Google if not already linked
                 if (!userAuth.getProviders().contains(AuthProvider.Google)) {
-                    log.debug("Linking Google provider to user={}", userAuth.getEmail());
                     userAuth.getProviders().add(AuthProvider.Google);
                     userAuthService.saveUser(userAuth);
                 }
 
-                // Return login response
-                log.info("Google login successful for user={}", userAuth.getEmail());
                 return generateLoginResponse(userAuth);
 
             }
             else {
-                log.warn("Unsupported auth provider: {}", userInfo.getAuthProvider());
                 throw new CustomException("Unsupported Authentication provider", ApplicationErrorCode.GENERIC_ERROR);
             }
         } catch (CustomException e) {
-            log.error("CustomException during login: {}", e.getMessage(), e);
             throw e;
         } catch (Exception e) {
-            log.error("Unexpected error during login for email={}", userInfo.getEmail(), e);
             throw new CustomException("Something went wrong", ApplicationErrorCode.GENERIC_ERROR);
         }
     }
-
 
     @PostMapping("/register")
     public ApiResponseDTO<UserDTO> register(@RequestBody @Valid UserAuthDTO userInfo) {
@@ -206,7 +168,23 @@ public class AuthController {
             throw new CustomException("The OTP you have entered is incorrect. Please enter the correct OTP.", ApplicationErrorCode.OTP_MISMATCH_ERROR);
         }
     }
+    @PostMapping("/sendPhoneOtp")
+    public ApiResponseDTO<OTPResponseDTO> sendOtp(@RequestBody SendPhoneOtpRequestDTO request) {
+        try {
 
+            if (request.getPhoneNumber() == null) {
+                throw new CustomException("Phone number is required", ApplicationErrorCode.REQUIRED_PARAMETER_MISSING_ERROR);
+            }
+
+            UUID userID = UUID.fromString(SecurityContextHolder.getContext().getAuthentication().getName());
+            userAuthService.sendOTPForVerification(userID, request.getPhoneNumber());
+            return new ApiResponseDTO<>("Otp to phone sent successfully", new OTPResponseDTO(1, 5));
+        } catch (CustomException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new CustomException("Got error while sending OTP to the user " + e.getMessage(), ApplicationErrorCode.GENERIC_ERROR);
+        }
+    }
     @PostMapping("/verifyPasswordResetOTP")
     public ApiResponseDTO<GenericResponseData> verifyPasswordResetOTP(@RequestBody OtpValidationRequest request) {
         try {

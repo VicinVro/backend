@@ -17,7 +17,7 @@ import java.util.Map;
 @AllArgsConstructor
 @ToString
 @Builder
-@JsonInclude(JsonInclude.Include.NON_NULL) // Ignore null fields in JSON response
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class UserProfileUpdateDTO {
 
     @Size(min = 2, max = 50, message = "Full name must be between 2 and 50 characters")

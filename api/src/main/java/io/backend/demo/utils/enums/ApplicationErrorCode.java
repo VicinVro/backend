@@ -20,7 +20,8 @@ public enum ApplicationErrorCode {
     INVALID_JWT_TOKEN("0012" , "Invalid or expired session"),
     USER_ALREADY_PRESENT("0013" , "User Already Present in system"),
     USERNAME_ALREADY_PRESENT("0014" , "Username Already Present in system"),
-    EMAIL_ALREADY_PRESENT("0025", "Email Already Present in system");
+    EMAIL_ALREADY_PRESENT("0025", "Email Already Present in system"),
+    PHONE_NUMBER_FORMATTED_ERROR("0028","Phone Number Formatted Error");
 
     ApplicationErrorCode(String code,String message) {
         this.code = code;

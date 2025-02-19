@@ -14,6 +14,7 @@ import io.backend.demo.utils.enums.ApplicationErrorCode;
 import io.backend.demo.utils.enums.AuthProvider;
 import io.backend.demo.utils.jwt.JwtUtil;
 import io.backend.demo.utils.otp.OTPGenerator;
+import io.backend.demo.utils.otp.PhoneNumberUtils;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.extern.java.Log;
 import org.slf4j.Logger;
@@ -160,7 +161,6 @@ public class UserAuthService {
         if (userOptional.isPresent()) {
             UserAuth userAuth = userOptional.get();
 
-            // Check if OTP is expired
             if (userAuth.getPhoneOtpExpiry() != null && userAuth.getPhoneOtpExpiry().isBefore(OffsetDateTime.now(ZoneOffset.UTC))) {
                 throw new CustomException("OTP has expired", ApplicationErrorCode.OTP_MISMATCH_ERROR);
             }
@@ -168,16 +168,14 @@ public class UserAuthService {
             if (enteredOTP.equals(userAuth.getPhoneOtp()) || skipPhoneOtpValidation) {
                 userAuth.setPhoneVerified(true);
                 userAuth.setPhoneOtp(null);
-                userAuth.setPhoneOtpExpiry(null);  // Clear OTP and its expiry after successful verification
+                userAuth.setPhoneOtpExpiry(null);
                 userAuthRepository.save(userAuth);
                 return true;
             }
 
-            // If OTP doesn't match
             throw new CustomException("Invalid OTP", ApplicationErrorCode.OTP_MISMATCH_ERROR);
         }
 
-        // If user not found
         throw new CustomException("User not found", ApplicationErrorCode.USER_NOT_FOUND);
     }
     public Optional<UserAuth> findByID(UUID id) {
@@ -204,30 +202,33 @@ public class UserAuthService {
 
     public void sendOTPForVerification(UUID id, String phoneNumber) {
 
-        UserProfileUpdateDTO user = new UserProfileUpdateDTO();
         String otp = OTPGenerator.generateOTP();
 
+        if(!PhoneNumberUtils.isE164Formatted(phoneNumber)){
+            Optional<String> parsedPhoneNumber = PhoneNumberUtils.toE164(phoneNumber,"IN");
+            if(parsedPhoneNumber.isEmpty()){
+                throw new CustomException("Wrong formatted phone number", ApplicationErrorCode.PHONE_NUMBER_FORMATTED_ERROR);
+            }
+        }
         Optional<UserProfile> phonePresent = userProfileService.findByPhoneNumber(phoneNumber);
         Optional<UserAuth> userOptional = userAuthRepository.findById(id);
-
         Optional<UserAuth> userWithSamePhone = phonePresent.flatMap(userProfile -> userAuthRepository.findById(userProfile.getId()));
-
         if (userOptional.isPresent()) {
             UserAuth userAuth = userOptional.get();
-
             if (phonePresent.isPresent() &&
                     !phonePresent.get().getId().equals(userAuth.getId()) &&
                     (userWithSamePhone.isPresent() && userWithSamePhone.get().isPhoneVerified())) {
 
+//                LOG.error("Phone already attached with id " + phonePresent.get().getId());
                 throw new CustomException("Phone number already associated with another user", ApplicationErrorCode.PHONE_ALREADY_ATTACHED_ERROR);
             }
 
             userAuth.setPhoneOtp(otp);
             userProfileService.updatePhoneNumber(userAuth.getId(), phoneNumber);
-            userAuth.setPhoneOtpExpiry(OffsetDateTime.now(ZoneOffset.UTC).plusMinutes(5));
+            userAuth.setPhoneOtpExpiry(OffsetDateTime.now(ZoneOffset.UTC).plusMinutes(5)); // OTP is valid for 5 minutes
             userAuthRepository.save(userAuth);
 
-//            smsService.sendOTP(phoneNumber, otp); // Uncomment this line when smsService is ready
+            //smsService.sendOTP(phoneNumber, otp); // Uncomment this line when smsService is ready
         } else {
             throw new CustomException("User not found", ApplicationErrorCode.USER_NOT_FOUND);
         }

@@ -4,18 +4,26 @@ package io.backend.demo.controller.filter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.backend.demo.model.error.ApiErrorResponse;
 import io.backend.demo.model.error.ErrorResponse;
+import io.backend.demo.utils.constants.SecurityConstants;
 import io.backend.demo.utils.enums.ApplicationErrorCode;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.jetbrains.annotations.NotNull;
 
+import javax.crypto.SecretKey;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.List;
 
@@ -39,43 +47,47 @@ public class JWTTokenValidatorFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, @NotNull HttpServletResponse response,
-                                    @NotNull FilterChain filterChain) throws IOException, ServletException {
-        String requestPath = request.getRequestURI();
+                                    @NotNull FilterChain filterChain) throws BadCredentialsException, IOException, ServletException {
+        String jwt = request.getHeader(SecurityConstants.JWT_HEADER);
+        if (null != jwt  && jwt.startsWith("Bearer ")) {
+            try {
+                jwt = jwt.substring(7);
+                SecretKey key = Keys.hmacShaKeyFor(
+                        SecurityConstants.JWT_KEY.getBytes(StandardCharsets.UTF_8));
 
-        // Check if the request path matches any excluded path
-        if (EXCLUDED_PATHS.stream().anyMatch(pattern -> pathMatches(requestPath, pattern))) {
-            filterChain.doFilter(request, response);
-            return;
+                Claims claims = Jwts.parser()
+                        .verifyWith(key)
+                        .build()
+                        .parseSignedClaims(jwt)
+                        .getPayload();
+                String username = String.valueOf(claims.get("username"));
+                String authorities = (String) claims.get("authorities");
+
+                Authentication auth = new UsernamePasswordAuthenticationToken(username, null,
+                        AuthorityUtils.commaSeparatedStringToAuthorityList(authorities));
+                SecurityContextHolder.getContext().setAuthentication(auth);
+            } catch (Exception e) {
+                ErrorResponse errorResponse = new ErrorResponse(
+                        "Invalid JWT token",
+                        HttpServletResponse.SC_UNAUTHORIZED,
+                        ApplicationErrorCode.INVALID_JWT_TOKEN,
+                        "Invalid or expired session, please login again",
+                        Collections.emptyMap()
+                );
+
+                ApiErrorResponse apiErrorResponse = new ApiErrorResponse(errorResponse);
+
+                ObjectMapper objectMapper = new ObjectMapper();
+                String jsonResponse = objectMapper.writeValueAsString(apiErrorResponse);
+
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.setContentType("application/json");
+                response.setCharacterEncoding("UTF-8");
+                response.getWriter().write(jsonResponse);
+                return;
+            }
+
         }
-
-        // Validate X-User-Id header
-        String userId = request.getHeader("X-User-Id");
-        if (userId != null && !userId.isEmpty()) {
-            // Set authentication context
-            Authentication auth = new UsernamePasswordAuthenticationToken(
-                    userId, null, Collections.emptyList());
-            SecurityContextHolder.getContext().setAuthentication(auth);
-        } else {
-            ErrorResponse errorResponse = new ErrorResponse(
-                    "Missing X-User-Id header",
-                    HttpServletResponse.SC_UNAUTHORIZED,
-                    ApplicationErrorCode.INVALID_JWT_TOKEN,
-                    "Unauthorized request, please login again",
-                    Collections.emptyMap()
-            );
-
-            ApiErrorResponse apiErrorResponse = new ApiErrorResponse(errorResponse);
-
-            ObjectMapper objectMapper = new ObjectMapper();
-            String jsonResponse = objectMapper.writeValueAsString(apiErrorResponse);
-
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.setContentType("application/json");
-            response.setCharacterEncoding("UTF-8");
-            response.getWriter().write(jsonResponse);
-            return;
-        }
-
         filterChain.doFilter(request, response);
     }
 

@@ -14,17 +14,17 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
-
 public class RequestValidationBeforeFilter extends OncePerRequestFilter {
+
     public static final String AUTHENTICATION_SCHEME_BEARER = "AUTHENTICATION_SCHEME_BEARER";
-    private final Charset credentialsCharset = StandardCharsets.UTF_8;
+    private Charset credentialsCharset = StandardCharsets.UTF_8;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         HttpServletRequest req = (HttpServletRequest) request;
         HttpServletResponse res = (HttpServletResponse) response;
         String header = req.getHeader(AUTHORIZATION);
-        if ( header!= null) {
+        if (header != null) {
             header = header.trim();
             if (StringUtils.startsWithIgnoreCase(header, AUTHENTICATION_SCHEME_BEARER)) {
                 byte[] base64Token = header.substring(7).getBytes(StandardCharsets.UTF_8);
@@ -38,12 +38,12 @@ public class RequestValidationBeforeFilter extends OncePerRequestFilter {
                     }
                     String email = token.substring(0, delim);
                     if (email.toLowerCase().contains("test")) {
-                        ((HttpServletResponse) response).setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                        res.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                         return;
                     }
                 } catch (IllegalArgumentException e) {
                     e.printStackTrace();
-                    ((HttpServletResponse) response).setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                    res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                     return;
                 }
             }
