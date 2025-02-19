@@ -58,8 +58,6 @@ public class UserAuthService {
     }
 
     public void authenticate(String email, String password) {
-        System.out.println("AuthService.authenticate() called for " + email);
-
         authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(email, password));
     }
 
