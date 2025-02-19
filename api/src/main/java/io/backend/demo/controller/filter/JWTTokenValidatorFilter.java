@@ -37,6 +37,7 @@ public class JWTTokenValidatorFilter extends OncePerRequestFilter {
             "/api-docs/**",
             "/api-docs**",
             "/api/v1/users/login",
+            "/api/v1/users/onboarding/data",
             "/api/v1/users/register",
             "/api/v1/users/forgotPassword",
             "/api/v1/users/resetPassword",
