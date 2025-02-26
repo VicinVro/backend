@@ -40,3 +40,12 @@ phone:
 google:
   client:
     id: "YOUR_GOOGLE_CLIENT_ID"
+logging:
+  level:
+    org:
+      springframework:
+        web:
+          socket: DEBUG
+        messaging:
+          simp: DEBUG
+          simp.stomp: DEBUG
