@@ -34,7 +34,7 @@ public class ProjectSecurityConfig {
                 .addFilterBefore(new JWTTokenValidatorFilter(), UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(JWTTokenValidatorFilter.EXCLUDED_PATHS.toArray(String[]::new)).permitAll()
-                        .anyRequest().authenticated() // This ensures all other requests need to be authenticated
+                        .anyRequest().authenticated()
                 );
         return http.build();
     }

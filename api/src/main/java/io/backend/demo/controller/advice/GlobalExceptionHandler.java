@@ -5,6 +5,8 @@ import io.backend.demo.model.error.*;
 import io.backend.demo.utils.enums.ApplicationErrorCode;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.messaging.handler.annotation.MessageExceptionHandler;
+import org.springframework.messaging.simp.annotation.SendToUser;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -88,5 +90,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 ex.getMessage(),
                 Collections.emptyMap());
         return new ResponseEntity<>(new ApiErrorResponse(errorResponse), HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+    @MessageExceptionHandler(Exception.class)
+    @SendToUser("/queue/errors")
+    public ApiErrorResponse handleWebSocketException(Exception ex) {
+        logger.error("Exception during WebSocket processing", ex);
+        ErrorResponse errorResponse = new ErrorResponse(
+                "WebSocket internal server error",
+                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                ApplicationErrorCode.GENERIC_ERROR,
+                ex.getMessage(),
+                Collections.emptyMap());
+        return new ApiErrorResponse(errorResponse);
     }
 }

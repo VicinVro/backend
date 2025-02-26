@@ -29,7 +29,7 @@ public class LocationService {
         Point location = geometryFactory.createPoint(new Coordinate(longitude, latitude));
         location.setSRID(4326);
 
-        UserLocation userLocation = locationRepository.findById(userId)
+        UserLocation userLocation = locationRepository.findByUserId(userId)
                 .orElse(new UserLocation());
 
         userLocation.setUserId(userId);
