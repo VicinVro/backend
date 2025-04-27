@@ -110,9 +110,18 @@ public class AuthController {
             if (userInfo.getEmail() != null && userAuthService.findByEmail(userInfo.getEmail().toLowerCase()).isPresent()) {
                 throw new CustomException("An account with this email already exists. Please log in.", ApplicationErrorCode.GENERIC_ERROR);
             }
-            UserDTO userDTO = userAuthService.createUserProfileData(userInfo);
-            return new ApiResponseDTO<>(userDTO);
 
+            UserDTO userDTO = userAuthService.createUserProfileData(userInfo);
+
+            // Fetch the UserAuth again
+            UserAuth userAuth = userAuthService.findByEmail(userInfo.getEmail().toLowerCase())
+                    .orElseThrow(() -> new CustomException("User not found after registration", ApplicationErrorCode.USER_NOT_FOUND));
+
+            // Generate JWT token
+            String jwt = userAuthService.generateJwtToken(userAuth.getId());
+
+            // Return JWT in response headers (same as login)
+            return new ApiResponseDTO<>(userDTO, Collections.singletonMap(SecurityConstants.JWT_RESPONSE_HEADER, jwt));
         } catch (CustomException e) {
             throw e;
         } catch (Exception e) {
@@ -120,6 +129,7 @@ public class AuthController {
             throw new CustomException("An unexpected error occurred. Please try again later.", ApplicationErrorCode.GENERIC_ERROR);
         }
     }
+
 
     @GetMapping("/checkIfEmailDoesNotExist")
     public ApiResponseDTO<GenericResponseData> getActiveSegmentProfile(@RequestParam("email") String email) {

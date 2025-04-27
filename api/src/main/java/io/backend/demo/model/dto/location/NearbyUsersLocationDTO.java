@@ -1,4 +1,4 @@
-package io.backend.demo.controller.location;
+package io.backend.demo.model.dto.location;
 
 import io.backend.demo.model.dto.location.UserLocationUpdatesDTO;
 import lombok.AllArgsConstructor;

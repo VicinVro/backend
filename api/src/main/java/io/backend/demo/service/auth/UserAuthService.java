@@ -37,7 +37,6 @@ import java.util.UUID;
 
 @Service
 public class UserAuthService {
-    private static final Logger log = LoggerFactory.getLogger(UserAuthService.class);
     @Autowired
     AuthenticationManager authenticationManager;
     @Value("${phone.otp.validation.skip}")
