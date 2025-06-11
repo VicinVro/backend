@@ -1,0 +1,16 @@
+package io.backend.demo.repository.follow;
+
+import io.backend.demo.db.follow.Follow;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface FollowRepository extends JpaRepository<Follow, UUID> {
+    Optional<Follow> findByFollowerIdAndFollowingId(UUID followerId, UUID followingId);
+    List<Follow> findAllByFollowerId(UUID followerId);
+    List<Follow> findAllByFollowingId(UUID followingId);
+    boolean existsByFollowerIdAndFollowingId(UUID followerId, UUID followingId);
+    void deleteByFollowerIdAndFollowingId(UUID followerId, UUID followingId);
+}

@@ -331,3 +331,5 @@ CREATE TABLE user_location (
 
 -- Create Index for Faster Geospatial Queries
 CREATE INDEX idx_user_location ON user_location USING GIST(location);
+
+
