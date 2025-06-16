@@ -33,6 +33,10 @@ spring:
           auth: true
           starttls:
             enable: true
+
+  web:
+    resources:
+      static-locations: file:uploads/
 phone:
   otp:
     validation:
