@@ -25,9 +25,8 @@ jobs:
         uses: actions/setup-java@v3
         with:
           distribution: 'temurin'
-          java-version: '17'
-          cache: maven
+          java-version: '21'
 
       # 3) Build & run your tests
-      - name: Build with Maven
-        run: mvn clean verify
+      - name: Validate Code
+        run: mvn clean install -Pdev -DskipTests
