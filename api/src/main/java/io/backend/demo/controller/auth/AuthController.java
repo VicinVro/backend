@@ -137,7 +137,7 @@ public class AuthController {
         if (user.isPresent()) {
             throw new CustomException("This email is already registered.", ApplicationErrorCode.USER_ALREADY_PRESENT);
         } else {
-            return new ApiResponseDTO<GenericResponseData>(new GenericResponseData(1));
+            return new ApiResponseDTO<>(new GenericResponseData(1));
         }
     }
 
