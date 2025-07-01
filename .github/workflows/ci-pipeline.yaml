@@ -1,0 +1,33 @@
+name: CI Pipeline
+
+# Run on every push or PR to your main/dev branches
+on:
+  push:
+    branches:
+      - main
+      - dev
+  pull_request:
+    branches:
+      - main
+      - dev
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1) Check out your code
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      # 2) Install JDK (Temurin 17 here—bump to 21 if you like)
+      - name: Set up Java
+        uses: actions/setup-java@v3
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: maven
+
+      # 3) Build & run your tests
+      - name: Build with Maven
+        run: mvn clean verify
