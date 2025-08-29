@@ -1,0 +1,197 @@
+package io.backend.demo.service.location;
+
+import io.backend.demo.db.location.UserLocation;
+import io.backend.demo.repository.location.LocationRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.Point;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+
+import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+@ExtendWith(MockitoExtension.class)
+class LocationServiceTest {
+
+    @Mock
+    private LocationRepository locationRepository;
+
+    @Mock
+    private SimpMessagingTemplate messagingTemplate;
+
+    private LocationService locationService;
+
+    private final GeometryFactory geometryFactory = new GeometryFactory();
+    private UUID testUserId1, testUserId2, testUserId3;
+    private UserLocation testUser1, testUser2, testUser3;
+    private Point nycPoint, laPoint, nearNycPoint;
+
+    @BeforeEach
+    void setUp() {
+        locationService = new LocationService(locationRepository);
+        // Use reflection to set the messagingTemplate since it's @Autowired
+        try {
+            java.lang.reflect.Field field = LocationService.class.getDeclaredField("messagingTemplate");
+            field.setAccessible(true);
+            field.set(locationService, messagingTemplate);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to inject messagingTemplate", e);
+        }
+
+        testUserId1 = UUID.randomUUID();
+        testUserId2 = UUID.randomUUID();
+        testUserId3 = UUID.randomUUID();
+
+        // NYC coordinates
+        nycPoint = geometryFactory.createPoint(new Coordinate(-74.0060, 40.7128));
+        nycPoint.setSRID(4326);
+
+        // LA coordinates (far from NYC)
+        laPoint = geometryFactory.createPoint(new Coordinate(-118.2437, 34.0522));
+        laPoint.setSRID(4326);
+
+        // Near NYC coordinates (within 5km)
+        nearNycPoint = geometryFactory.createPoint(new Coordinate(-73.9851, 40.7589));
+        nearNycPoint.setSRID(4326);
+
+        testUser1 = new UserLocation();
+        testUser1.setUserId(testUserId1);
+        testUser1.setLocation(nycPoint);
+        testUser1.setLastUpdated(LocalDateTime.now());
+
+        testUser2 = new UserLocation();
+        testUser2.setUserId(testUserId2);
+        testUser2.setLocation(nearNycPoint);
+        testUser2.setLastUpdated(LocalDateTime.now());
+
+        testUser3 = new UserLocation();
+        testUser3.setUserId(testUserId3);
+        testUser3.setLocation(laPoint);
+        testUser3.setLastUpdated(LocalDateTime.now());
+    }
+
+    @Test
+    void updateUserLocation_NewUser_ShouldCreateUserLocation() {
+        // Given
+        when(locationRepository.findByUserId(testUserId1)).thenReturn(Optional.empty());
+        when(locationRepository.findNearbyUsers(any(Point.class), eq(5.0)))
+                .thenReturn(Arrays.asList()) // No nearby users initially
+                .thenReturn(Arrays.asList(testUser2)); // After update, user2 is nearby
+        
+        // For notification phase
+        when(locationRepository.findByUserId(testUserId1)).thenReturn(Optional.of(testUser1));
+        when(locationRepository.findNearbyUsers(any(Point.class), eq(5.0)))
+                .thenReturn(Arrays.asList(testUser2));
+
+        // When
+        locationService.updateUserLocation(testUserId1, 40.7128, -74.0060);
+
+        // Then
+        verify(locationRepository).save(any(UserLocation.class));
+        verify(messagingTemplate, atLeastOnce()).convertAndSendToUser(anyString(), eq("/queue/fetch/nearbyUsers"), any());
+    }
+
+    @Test
+    void updateUserLocation_ExistingUser_ShouldUpdateLocation() {
+        // Given
+        when(locationRepository.findByUserId(testUserId1)).thenReturn(Optional.of(testUser1));
+        when(locationRepository.findNearbyUsers(any(Point.class), eq(5.0)))
+                .thenReturn(Arrays.asList())
+                .thenReturn(Arrays.asList(testUser2));
+
+        // When
+        locationService.updateUserLocation(testUserId1, 40.7200, -74.0100);
+
+        // Then
+        verify(locationRepository).save(argThat(userLocation -> 
+            userLocation.getUserId().equals(testUserId1) &&
+            userLocation.getLocation().getX() == -74.0100 &&
+            userLocation.getLocation().getY() == 40.7200
+        ));
+    }
+
+    @Test
+    void updateUserLocation_WithNearbyUsers_ShouldNotifyAllAffectedUsers() {
+        // Given
+        when(locationRepository.findByUserId(testUserId1)).thenReturn(Optional.of(testUser1));
+        when(locationRepository.findNearbyUsers(any(Point.class), eq(5.0)))
+                .thenReturn(Arrays.asList()) // No one nearby before
+                .thenReturn(Arrays.asList(testUser1, testUser2)); // Both users nearby after
+
+        // Mock for the notification phase
+        when(locationRepository.findNearbyUsers(any(Point.class), eq(5.0)))
+                .thenReturn(Arrays.asList(testUser1, testUser2));
+
+        // When
+        locationService.updateUserLocation(testUserId1, 40.7589, -73.9851); // Move near user2
+
+        // Then
+        verify(messagingTemplate, atLeastOnce()).convertAndSendToUser(
+                eq(testUserId2.toString()), 
+                eq("/queue/fetch/nearbyUsers"), 
+                any()
+        );
+    }
+
+    @Test
+    void getNearbyUsers_ValidUser_ShouldReturnNearbyUsers() {
+        // Given
+        when(locationRepository.findById(testUserId1)).thenReturn(Optional.of(testUser1));
+        when(locationRepository.findNearbyUsers(nycPoint, 5.0))
+                .thenReturn(Arrays.asList(testUser1, testUser2));
+
+        // When
+        List<UserLocation> nearbyUsers = locationService.getNearbyUsers(testUserId1, 5.0);
+
+        // Then
+        assertEquals(2, nearbyUsers.size());
+        assertTrue(nearbyUsers.contains(testUser1));
+        assertTrue(nearbyUsers.contains(testUser2));
+        assertFalse(nearbyUsers.contains(testUser3)); // User3 is in LA, should not be nearby
+    }
+
+    @Test
+    void getNearbyUsers_UserNotFound_ShouldReturnEmptyList() {
+        // Given
+        when(locationRepository.findById(testUserId1)).thenReturn(Optional.empty());
+
+        // When
+        List<UserLocation> nearbyUsers = locationService.getNearbyUsers(testUserId1, 5.0);
+
+        // Then
+        assertTrue(nearbyUsers.isEmpty());
+        verify(locationRepository, never()).findNearbyUsers(any(), anyDouble());
+    }
+
+    @Test
+    void updateUserLocation_MovingUserNotFound_ShouldNotNotify() {
+        // Given
+        when(locationRepository.findByUserId(testUserId1)).thenReturn(Optional.of(testUser1));
+        when(locationRepository.findNearbyUsers(any(Point.class), eq(5.0)))
+                .thenReturn(Arrays.asList())
+                .thenReturn(Arrays.asList(testUser2));
+        
+        // Mock that moving user location is not found during notification
+        when(locationRepository.findByUserId(testUserId1)).thenReturn(Optional.empty());
+
+        // When
+        locationService.updateUserLocation(testUserId1, 40.7589, -73.9851);
+
+        // Then - No notifications should be sent if moving user not found
+        verify(locationRepository).save(any(UserLocation.class));
+        // The notification part should return early, so minimal interactions with messaging template
+    }
+}

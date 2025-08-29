@@ -16,6 +16,6 @@ public interface LocationRepository extends JpaRepository<UserLocation, UUID> {
     Optional<UserLocation> findByUserId(UUID userId);
 
 
-    @Query("SELECT u FROM UserLocation u WHERE function('ST_DWithin', u.location, :userLocation, :radius) = true")
-    List<UserLocation> findNearbyUsers(@Param("userLocation") Point userLocation, @Param("radius") double radius);
+    @Query(value = "SELECT * FROM app.user_location u WHERE ST_DWithin(u.location::geography, CAST(ST_SetSRID(ST_MakePoint(?1, ?2), 4326) AS geography), ?3)", nativeQuery = true)
+    List<UserLocation> findNearbyUsers(@Param("longitude") double longitude, @Param("latitude") double latitude, @Param("radius") double radius);
 }

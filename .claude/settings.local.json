@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mvn test:*)",
+      "Read(C:\\Users\\kakal\\Vincino\\gatewayserver\\.github\\workflows/**)",
+      "Read(C:\\Users\\kakal\\Vincino\\gatewayserver/**)"
+    ],
+    "deny": [],
+    "ask": [],
+    "additionalDirectories": [
+      "C:\\Users\\kakal\\Vincino\\gatewayserver"
+    ]
+  }
+}

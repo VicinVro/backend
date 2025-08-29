@@ -88,6 +88,16 @@ public class UserProfile {
     @Column(name = "is_email_verified", nullable = false)
     private boolean isEmailVerified = false;
 
+    @Column(name = "proximity_radius_meters")
+    private Double proximityRadiusMeters = 5000.0; // default 5km
+
+    @Column(name = "location_sharing_enabled", nullable = false)
+    private Boolean locationSharingEnabled = true;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "location_sharing_mode")
+    private LocationSharingMode locationSharingMode = LocationSharingMode.PUBLIC;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 

@@ -14,9 +14,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.annotation.SendToUser;
+import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.stereotype.Controller;
+import org.springframework.security.core.Authentication;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Controller
@@ -32,16 +35,27 @@ public class LocationController {
 
     @MessageMapping("/location/update")
     @SendToUser("/queue/fetch/nearbyUsers")
-    public ApiResponseDTO<NearbyUsersLocationDTO> updateLocation(@Payload UserLocationUpdatesDTO locationUpdateDto) {
+    public ApiResponseDTO<NearbyUsersLocationDTO> updateLocation(
+            @Payload UserLocationUpdatesDTO locationUpdateDto,
+            SimpMessageHeaderAccessor headerAccessor) {
         try {
+            // Extract authenticated user ID from WebSocket session
+            Authentication auth = (Authentication) headerAccessor.getUser();
+            if (auth == null) {
+                throw new CustomException("Authentication required for location updates", ApplicationErrorCode.UNAUTHORIZED_ERROR);
+            }
+            
+            // Use authenticated user ID instead of payload user ID for security
+            UUID authenticatedUserId = UUID.fromString(auth.getName());
+            
             locationService.updateUserLocation(
-                    locationUpdateDto.getUserId(),
+                    authenticatedUserId,
                     locationUpdateDto.getLatitude(),
                     locationUpdateDto.getLongitude()
             );
 
             List<UserLocation> nearby = locationService.getNearbyUsers(
-                    locationUpdateDto.getUserId(),
+                    authenticatedUserId,
                     locationUpdateDto.getRadius()
             );
 
