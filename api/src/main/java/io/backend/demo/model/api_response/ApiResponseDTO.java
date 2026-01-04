@@ -28,10 +28,10 @@ public class ApiResponseDTO<T> {
         this.responseHeaderMap = Collections.emptyMap();
     }
 
-    public ApiResponseDTO(String message, T data, ApplicationSuccessCode applicationErrorCode) {
+    public ApiResponseDTO(String message, T data, ApplicationSuccessCode applicationSuccessCode) {
         this.message = message;
         this.data = data;
-        this.applicationCode = applicationErrorCode;
+        this.applicationCode = applicationSuccessCode;
         this.responseHeaderMap = Collections.emptyMap();
     }
 
